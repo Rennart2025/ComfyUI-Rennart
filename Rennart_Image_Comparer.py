@@ -29,14 +29,13 @@ class RennartImageComparer(PreviewImage):
             },
         }
 
-    RETURN_TYPES = ("IMAGE",)
-    RETURN_NAMES = ("image",)
+    RETURN_TYPES = ()
     FUNCTION = "compare_images"
     CATEGORY = "Rennart/Image"
     OUTPUT_NODE = True
     DESCRIPTION = (
         "Compares two images on top of each other. "
-        "Modes: Slider (hover split), Blink (click toggles A/B), "
+        "Modes: Slider (hover split), Blink (hold mouse button to peek B), "
         "Difference (overlay with difference blending)."
     )
 
@@ -59,8 +58,6 @@ class RennartImageComparer(PreviewImage):
                 image_b, filename_prefix + "b_", prompt, extra_pnginfo
             )["ui"]["images"]
 
-        # Сквозной выход: пробрасываем A, либо B, если A не подключён.
-        result["result"] = (image_a if image_a is not None else image_b,)
         return result
 
 
