@@ -1,11 +1,16 @@
 """Rennart Save Audio node for ComfyUI.
 
-Аналог штатной Save Audio (Advanced), но с возможностью записать
-произвольный текст в метаданные файла (поле comment / ID3 COMM для mp3,
-Vorbis COMMENT для flac/opus).
+Аналог штатной Save Audio (Advanced), расширенный пользовательскими
+тегами. Все текстовые поля — строго входные сокеты (force_input):
+не подключены или пустые — в файл ничего не пишется.
 
-  - comment — строго входной сокет (force_input), виджета нет;
-    не подключён или пустая строка — поле в файл не пишется;
+  - comment: пишется в НАСТОЯЩЕЕ стандартное поле через mutagen
+    (ID3 COMM для mp3, Vorbis COMMENT для flac/opus).
+    PyAV/ffmpeg так не умеет: ffmpeg пишет comment в TXXX (mp3) или
+    DESCRIPTION (vorbis). Если mutagen не установлен — откат на поведение
+    ffmpeg + предупреждение в консоль.
+  - title / artist / album / genre: пишутся напрямую через PyAV,
+    ffmpeg сам маппит их в стандартные фреймы (TIT2/TPE1/TALB/TCON).
   - форматы и качество — как у оригинала (flac / mp3 V0,128k,320k / opus 64k-320k);
   - workflow (prompt + extra_pnginfo) вшивается в метаданные, как у оригинала;
   - сквозного выхода audio нет.
@@ -13,6 +18,8 @@ Vorbis COMMENT для flac/opus).
 Сохранение реализовано поверх PyAV (как AudioSaveHelper в comfy_api) —
 штатный хелпер переиспользовать нельзя: он не принимает произвольные
 поля метаданных.
+
+Зависимость: mutagen (см. requirements.txt).
 
 Файл и путь: ComfyUI/custom_nodes/ComfyUI-Rennart/Rennart_Save_Audio.py
 Категория: Rennart/Audio
@@ -28,19 +35,64 @@ import comfy.audio
 from comfy_api.latest import io, ui
 from comfy.cli_args import args
 
+try:
+    from mutagen.id3 import ID3, COMM
+    from mutagen.flac import FLAC
+    from mutagen.oggopus import OggOpus
+    HAS_MUTAGEN = True
+except ImportError:
+    HAS_MUTAGEN = False
+
 _OPUS_RATES = [8000, 12000, 16000, 24000, 48000]
+_MUTAGEN_WARNED = False
+
+
+def _embed_comment(path: str, file_format: str, text: str) -> bool:
+    """Пишет comment в стандартное поле файла через mutagen.
+
+    mp3  -> ID3v2 фрейм COMM
+    flac -> Vorbis-поле COMMENT
+    opus -> Vorbis-поле COMMENT
+    """
+    try:
+        if file_format == "mp3":
+            try:
+                tags = ID3(path)
+            except Exception:
+                tags = ID3()
+            tags.delall("COMM")  # не плодим дубликаты
+            tags.add(COMM(encoding=3, lang="eng", desc="", text=[text]))
+            tags.save(path)
+        elif file_format == "flac":
+            audio_file = FLAC(path)
+            audio_file["comment"] = text
+            audio_file.save()
+        elif file_format == "opus":
+            audio_file = OggOpus(path)
+            audio_file["comment"] = text
+            audio_file.save()
+        else:
+            return False
+        return True
+    except Exception as e:
+        print(f"[Rennart Save Audio] ⚠️ mutagen failed to embed comment into {path}: {e}")
+        return False
 
 
 class Rennart_SaveAudio(io.ComfyNode):
     @classmethod
     def define_schema(cls):
+        socket_only = {
+            "optional": True,
+            "force_input": True,
+        }
         return io.Schema(
             node_id="Rennart Save Audio",
             display_name="🎵 Rennart Save Audio",
             category="Rennart/Audio",
             description="Saves the input audio to your ComfyUI output directory. "
-                        "Text connected to the 'comment' input is written into the file's "
-                        "comment metadata (ID3 COMM for mp3, Vorbis COMMENT for flac/opus).",
+                        "Connected text inputs are written into standard metadata fields "
+                        "(comment via mutagen -> ID3 COMM / Vorbis COMMENT).",
             inputs=[
                 io.Audio.Input("audio", tooltip="The audio to save."),
                 io.String.Input(
@@ -63,12 +115,15 @@ class Rennart_SaveAudio(io.ComfyNode):
                 ),
                 io.String.Input(
                     "comment",
-                    optional=True,
-                    force_input=True,
-                    tooltip="Text to embed into the file's comment metadata. "
-                            "Socket only (no widget): connect a STRING output. "
-                            "If unconnected or empty, no comment is written.",
+                    tooltip="Embedded into the file's standard comment field "
+                            "(ID3 COMM / Vorbis COMMENT, requires mutagen). "
+                            "Socket only; unconnected or empty = not written.",
+                    **socket_only,
                 ),
+                io.String.Input("title", tooltip="Standard title field (TIT2). Socket only.", **socket_only),
+                io.String.Input("artist", tooltip="Standard artist field (TPE1). Socket only.", **socket_only),
+                io.String.Input("album", tooltip="Standard album field (TALB). Socket only.", **socket_only),
+                io.String.Input("genre", tooltip="Standard genre field (TCON). Socket only.", **socket_only),
             ],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
             is_output_node=True,
@@ -76,7 +131,11 @@ class Rennart_SaveAudio(io.ComfyNode):
         )
 
     @classmethod
-    def execute(cls, audio, filename_prefix: str, format: dict, comment: str = None) -> io.NodeOutput:
+    def execute(cls, audio, filename_prefix: str, format: dict,
+                comment: str = None, title: str = None, artist: str = None,
+                album: str = None, genre: str = None) -> io.NodeOutput:
+        global _MUTAGEN_WARNED
+
         if audio is None:
             raise ValueError("Rennart Save Audio: input audio is None (source may have no audio track).")
 
@@ -87,7 +146,7 @@ class Rennart_SaveAudio(io.ComfyNode):
             filename_prefix, folder_paths.get_output_directory()
         )
 
-        # --- Метаданные: workflow (как у оригинала) + пользовательский comment ---
+        # --- Метаданные: workflow (как у оригинала) + стандартные поля ---
         metadata = {}
         if not args.disable_metadata:
             if cls.hidden.prompt is not None:
@@ -96,9 +155,26 @@ class Rennart_SaveAudio(io.ComfyNode):
                 for x in cls.hidden.extra_pnginfo:
                     metadata[x] = json.dumps(cls.hidden.extra_pnginfo[x])
 
+        # Стандартные поля ffmpeg маппит в настоящие фреймы сам
+        # (title->TIT2, artist->TPE1, album->TALB, genre->TCON).
+        for key, value in (("title", title), ("artist", artist),
+                           ("album", album), ("genre", genre)):
+            text = (value or "").strip()
+            if text:
+                metadata[key] = text
+
         comment_text = (comment or "").strip()
-        if comment_text:
+
+        # comment через PyAV ушёл бы в TXXX/DESCRIPTION — пишем его
+        # пост-проходом mutagen'ом в настоящее поле. Без mutagen — откат.
+        embed_comment_with_mutagen = bool(comment_text) and HAS_MUTAGEN
+        if comment_text and not HAS_MUTAGEN:
             metadata["comment"] = comment_text
+            if not _MUTAGEN_WARNED:
+                print("[Rennart Save Audio] ⚠️ mutagen is not installed — comment will be written "
+                      "as a custom field (TXXX/DESCRIPTION) instead of the standard comment field. "
+                      "Install it: pip install mutagen")
+                _MUTAGEN_WARNED = True
 
         results = []
         for batch_number, waveform in enumerate(audio["waveform"].cpu()):
@@ -159,6 +235,11 @@ class Rennart_SaveAudio(io.ComfyNode):
             output_buffer.seek(0)
             with open(output_path, "wb") as f:
                 f.write(output_buffer.getbuffer())
+
+            # Настоящее поле comment — пост-проходом mutagen (поверх готового файла;
+            # существующие теги, включая workflow, сохраняются).
+            if embed_comment_with_mutagen:
+                _embed_comment(output_path, file_format, comment_text)
 
             results.append(ui.SavedResult(file, subfolder, io.FolderType.output))
             counter += 1
