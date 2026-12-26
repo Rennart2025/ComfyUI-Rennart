@@ -155,7 +155,7 @@ class RennartSaveImage16bit:
                                'subdirectory in the output folder'
                 }),
                 'create_dated_subfolder': ('BOOLEAN', {
-                    'default': False, 'label_on': 'Yes', 'label_off': 'No',
+                    'default': True, 'label_on': 'Yes', 'label_off': 'No',
                     'tooltip': 'Создать подпапку с датой ГГГГ-ММ-ДД / '
                                'Create YYYY-MM-DD subfolder'
                 }),

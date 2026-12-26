@@ -7,7 +7,8 @@
   - format/codec: добавлены контейнер mov и кодек prores
     (пределы comfy_api: webm требует av1, prores требует mov/mkv);
   - несовместимые пары format/codec мягко приводятся к валидным
-    с предупреждением в консоль.
+    с предупреждением в консоль;
+  - saved_dir: текстовый выход с папкой, куда были сохранены файлы.
 
 Файл и путь: ComfyUI/custom_nodes/ComfyUI-Rennart/Rennart_Save_Video.py
 Категория: Rennart/Video
@@ -52,7 +53,7 @@ class Rennart_SaveVideo(io.ComfyNode):
                 io.Image.Input("images", optional=True),
                 io.Video.Input("video", optional=True),
                 io.Audio.Input("audio", optional=True),
-                io.Boolean.Input("save_output", default=False, extra_dict={"label_on": "ON", "label_off": "OFF"}),
+                io.Boolean.Input("save_output", default=True, extra_dict={"label_on": "ON", "label_off": "OFF"}),
                 io.Boolean.Input("embed_workflow", default=True, extra_dict={"label_on": "ON", "label_off": "OFF"}),
                 io.Boolean.Input(
                     "save_image",
@@ -68,7 +69,7 @@ class Rennart_SaveVideo(io.ComfyNode):
                     tooltip="Subfolder inside the output/temp directory. Nested paths allowed: "
                             "'MiniMax/2026'. '..' and unsafe segments are sanitized.",
                 ),
-                io.Float.Input("fps_for_images", default=30.0, min=1.0, max=120.0, step=1.0),
+                io.Float.Input("fps_for_images", default=25.0, min=1.0, max=120.0, step=1.0),
                 io.Combo.Input("format", options=["auto", "mp4", "mkv", "webm", "mov"], default="mp4"),
                 io.Combo.Input(
                     "codec",
@@ -96,6 +97,7 @@ class Rennart_SaveVideo(io.ComfyNode):
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
             outputs=[
                 io.Video.Output("video"),
+                io.String.Output("saved_dir"),
             ],
         )
 
@@ -292,6 +294,7 @@ class Rennart_SaveVideo(io.ComfyNode):
 
         return io.NodeOutput(
             video,
+            full_output_folder,
             ui=ui.PreviewVideo([ui.SavedResult(file, ui_subfolder, folder_type)])
         )
 

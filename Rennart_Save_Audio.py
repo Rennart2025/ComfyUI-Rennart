@@ -1,8 +1,9 @@
 """Rennart Save Audio node for ComfyUI.
 
 Аналог штатной Save Audio (Advanced), расширенный пользовательскими
-тегами. Все текстовые поля — строго входные сокеты (force_input):
-не подключены или пустые — в файл ничего не пишется.
+тегами. Текстовые поля — строковые виджеты (как filename_prefix):
+пустые — в файл ничего не пишется; при необходимости любое поле
+конвертируется в подключаемый вход (правый клик → "Convert to input").
 
   - comment: пишется в НАСТОЯЩЕЕ стандартное поле через mutagen
     (ID3 COMM для mp3, Vorbis COMMENT для flac/opus).
@@ -11,7 +12,11 @@
     ffmpeg + предупреждение в консоль.
   - title / artist / album / genre: пишутся напрямую через PyAV,
     ffmpeg сам маппит их в стандартные фреймы (TIT2/TPE1/TALB/TCON).
-  - форматы и качество — как у оригинала (flac / mp3 V0,128k,320k / opus 64k-320k);
+  - create_dated_subfolder: подпапка с датой ГГГГ-ММ-ДД внутри output
+    (как у 💾Rennart Save Image 16bit);
+  - saved_dir: текстовый выход с папкой, куда были сохранены файлы;
+  - форматы и качество — как у оригинала (mp3 V0,128k,320k / flac / opus 64k-320k),
+    по умолчанию mp3;
   - workflow (prompt + extra_pnginfo) вшивается в метаданные, как у оригинала;
   - сквозного выхода audio нет.
 
@@ -27,6 +32,7 @@
 
 import os
 import json
+from datetime import datetime
 from io import BytesIO
 
 import av
@@ -82,17 +88,15 @@ def _embed_comment(path: str, file_format: str, text: str) -> bool:
 class Rennart_SaveAudio(io.ComfyNode):
     @classmethod
     def define_schema(cls):
-        socket_only = {
-            "optional": True,
-            "force_input": True,
-        }
         return io.Schema(
             node_id="Rennart Save Audio",
             display_name="🎵 Rennart Save Audio",
             category="Rennart/Audio",
             description="Saves the input audio to your ComfyUI output directory. "
-                        "Connected text inputs are written into standard metadata fields "
-                        "(comment via mutagen -> ID3 COMM / Vorbis COMMENT).",
+                        "Text widgets are written into standard metadata fields "
+                        "(comment via mutagen -> ID3 COMM / Vorbis COMMENT). "
+                        "Empty field = not written; any field can be converted "
+                        "to an input socket (right-click on the widget).",
             inputs=[
                 io.Audio.Input("audio", tooltip="The audio to save."),
                 io.String.Input(
@@ -100,13 +104,19 @@ class Rennart_SaveAudio(io.ComfyNode):
                     default="audio/Rennart",
                     tooltip=("The prefix for the file to save. May include formatting tokens such as %date:yyyy-MM-dd%."),
                 ),
+                io.Boolean.Input(
+                    "create_dated_subfolder",
+                    default=True,
+                    extra_dict={"label_on": "ON", "label_off": "OFF"},
+                    tooltip="Create YYYY-MM-DD subfolder inside the output directory.",
+                ),
                 io.DynamicCombo.Input(
                     "format",
                     options=[
-                        io.DynamicCombo.Option("flac", []),
                         io.DynamicCombo.Option("mp3", [
                             io.Combo.Input("quality", options=["V0", "128k", "320k"], default="V0"),
                         ]),
+                        io.DynamicCombo.Option("flac", []),
                         io.DynamicCombo.Option("opus", [
                             io.Combo.Input("quality", options=["64k", "96k", "128k", "192k", "320k"], default="128k"),
                         ]),
@@ -115,35 +125,48 @@ class Rennart_SaveAudio(io.ComfyNode):
                 ),
                 io.String.Input(
                     "comment",
+                    optional=True,
+                    default="",
+                    multiline=True,
                     tooltip="Embedded into the file's standard comment field "
                             "(ID3 COMM / Vorbis COMMENT, requires mutagen). "
-                            "Socket only; unconnected or empty = not written.",
-                    **socket_only,
+                            "Empty = not written. Can be converted to input.",
                 ),
-                io.String.Input("title", tooltip="Standard title field (TIT2). Socket only.", **socket_only),
-                io.String.Input("artist", tooltip="Standard artist field (TPE1). Socket only.", **socket_only),
-                io.String.Input("album", tooltip="Standard album field (TALB). Socket only.", **socket_only),
-                io.String.Input("genre", tooltip="Standard genre field (TCON). Socket only.", **socket_only),
+                io.String.Input("title", optional=True, default="",
+                                tooltip="Standard title field (TIT2). Empty = not written."),
+                io.String.Input("artist", optional=True, default="",
+                                tooltip="Standard artist field (TPE1). Empty = not written."),
+                io.String.Input("album", optional=True, default="",
+                                tooltip="Standard album field (TALB). Empty = not written."),
+                io.String.Input("genre", optional=True, default="",
+                                tooltip="Standard genre field (TCON). Empty = not written."),
             ],
             hidden=[io.Hidden.prompt, io.Hidden.extra_pnginfo],
             is_output_node=True,
-            outputs=[],
+            outputs=[
+                io.String.Output("saved_dir"),
+            ],
         )
 
     @classmethod
-    def execute(cls, audio, filename_prefix: str, format: dict,
-                comment: str = None, title: str = None, artist: str = None,
-                album: str = None, genre: str = None) -> io.NodeOutput:
+    def execute(cls, audio, filename_prefix: str, create_dated_subfolder: bool,
+                format: dict, comment: str = "", title: str = "", artist: str = "",
+                album: str = "", genre: str = "") -> io.NodeOutput:
         global _MUTAGEN_WARNED
 
         if audio is None:
             raise ValueError("Rennart Save Audio: input audio is None (source may have no audio track).")
 
-        file_format = format.get("format", "flac")
-        quality = format.get("quality", "128k")
+        file_format = format.get("format", "mp3")
+        quality = format.get("quality", "V0")
+
+        output_dir = folder_paths.get_output_directory()
+        if create_dated_subfolder:
+            output_dir = os.path.join(output_dir, datetime.now().strftime("%Y-%m-%d"))
+            os.makedirs(output_dir, exist_ok=True)
 
         full_output_folder, filename, counter, subfolder, _ = folder_paths.get_save_image_path(
-            filename_prefix, folder_paths.get_output_directory()
+            filename_prefix, output_dir
         )
 
         # --- Метаданные: workflow (как у оригинала) + стандартные поля ---
@@ -244,7 +267,7 @@ class Rennart_SaveAudio(io.ComfyNode):
             results.append(ui.SavedResult(file, subfolder, io.FolderType.output))
             counter += 1
 
-        return io.NodeOutput(ui=ui.SavedAudios(results))
+        return io.NodeOutput(full_output_folder, ui=ui.SavedAudios(results))
 
 
 NODE_CLASS_MAPPINGS = {
