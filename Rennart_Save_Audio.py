@@ -161,13 +161,20 @@ class Rennart_SaveAudio(io.ComfyNode):
         quality = format.get("quality", "V0")
 
         output_dir = folder_paths.get_output_directory()
+        date_part = ""
         if create_dated_subfolder:
-            output_dir = os.path.join(output_dir, datetime.now().strftime("%Y-%m-%d"))
+            date_part = datetime.now().strftime("%Y-%m-%d")
+            output_dir = os.path.join(output_dir, date_part)
             os.makedirs(output_dir, exist_ok=True)
 
         full_output_folder, filename, counter, subfolder, _ = folder_paths.get_save_image_path(
             filename_prefix, output_dir
         )
+
+        # Подпапка для UI-плеера отсчитывается от корня output
+        # (датированная часть + подпапка из filename_prefix).
+        ui_subfolder = os.path.join(date_part, subfolder) if subfolder else date_part
+        ui_subfolder = ui_subfolder.replace(os.sep, "/")
 
         # --- Метаданные: workflow (как у оригинала) + стандартные поля ---
         metadata = {}
@@ -264,7 +271,7 @@ class Rennart_SaveAudio(io.ComfyNode):
             if embed_comment_with_mutagen:
                 _embed_comment(output_path, file_format, comment_text)
 
-            results.append(ui.SavedResult(file, subfolder, io.FolderType.output))
+            results.append(ui.SavedResult(file, ui_subfolder, io.FolderType.output))
             counter += 1
 
         return io.NodeOutput(full_output_folder, ui=ui.SavedAudios(results))
