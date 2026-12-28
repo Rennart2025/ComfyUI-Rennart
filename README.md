@@ -317,6 +317,490 @@ Category: Rennart/Image
 </details>
 
 <details>
+<summary> 🖼️ Rennart Load Image Batch </summary>
+
+## 🖼️ Rennart Load Image Batch
+
+Нода **Rennart Load Image Batch** загружает изображения из указанной папки по маске имени файла. Поддерживает два режима: одиночный выбор по индексу (`single_image`) и инкрементальный режим (`incremental_image`), который автоматически перебирает файлы при каждом запуске workflow (удобно для пакетной обработки или анимации). Также поддерживает опциональный вывод RGBA.
+
+**Входы:**
+- `mode` — режим загрузки: `single_image` или `incremental_image`.
+- `folder_path` (STRING) — путь к папке (относительно input или абсолютный).
+- `file_pattern` (STRING) — маска файла (например, `*.png` или `frame_*`), по умолчанию `*`.
+- `start_index` (INT) — начальный индекс файла.
+- `seed` (INT) — seed для воспроизводимости в режиме `single_image`.
+- `label` (STRING) — уникальная метка для отслеживания состояния в инкрементальном режиме.
+- `allow_rgba_output` (BOOLEAN) — разрешить вывод с альфа-каналом (по умолчанию выключено, конвертирует в RGB).
+
+**Выходы:**
+- `image` (IMAGE) — загруженное изображение.
+- `filename` (STRING) — имя файла без расширения.
+- `folder_path` (STRING) — обработанный путь к папке.
+- `number_of_files` (INT) — общее количество найденных файлов.
+- `current_index` (INT) — текущий индекс обработанного файла.
+
+**Категория:** `Rennart/Image`
+
+---
+
+The **Rennart Load Image Batch** node loads images from a specified folder using a filename pattern. It supports two modes: single selection by index (`single_image`) and incremental mode (`incremental_image`), which automatically cycles through files on each workflow run (ideal for batch processing or animation). It also supports optional RGBA output.
+
+**Inputs:**
+- `mode` — loading mode: `single_image` or `incremental_image`.
+- `folder_path` (STRING) — path to the folder (relative to input or absolute).
+- `file_pattern` (STRING) — file pattern (e.g., `*.png` or `frame_*`), default `*`.
+- `start_index` (INT) — starting file index.
+- `seed` (INT) — seed for reproducibility in `single_image` mode.
+- `label` (STRING) — unique label to track state in incremental mode.
+- `allow_rgba_output` (BOOLEAN) — allow output with alpha channel (default off, converts to RGB).
+
+**Outputs:**
+- `image` (IMAGE) — the loaded image.
+- `filename` (STRING) — filename without extension.
+- `folder_path` (STRING) — processed folder path.
+- `number_of_files` (INT) — total number of matching files found.
+- `current_index` (INT) — current index of the processed file.
+
+**Category:** `Rennart/Image`
+</details>
+
+<details>
+<summary> 🧩 Rennart Image Blend </summary>
+
+## 🧩 Rennart Image Blend
+
+Нода **Rennart Image Blend** выполняет наложение одного изображения (слоя) на другое (фон) с поддержкой масок. Позволяет выбрать режим смешивания (как в Photoshop: multiply, screen, overlay и др.), настроить непрозрачность (opacity) и инвертировать маску. Автоматически приводит размеры батчей и изображений к общему знаменателю.
+
+**Входы:**
+- `layer_image` (IMAGE) — верхнее изображение для наложения.
+- `background_image` (IMAGE) — нижнее фоновое изображение.
+- `blend_mode` (STRING) — режим наложения (список доступных режимов смешивания).
+- `opacity` (INT) — непрозрачность верхнего слоя (0–100), по умолчанию `100`.
+- `invert_mask` (BOOLEAN) — инвертировать маску, по умолчанию `True`.
+- `layer_mask` (MASK, опционально) — маска для управления областью наложения.
+
+**Выходы:**
+- `image` (IMAGE) — результат смешивания изображений.
+
+**Категория:** `Rennart/Image`
+
+---
+
+The **Rennart Image Blend** node blends a layer image over a background image with mask support. It allows you to choose a blend mode (similar to Photoshop: multiply, screen, overlay, etc.), adjust opacity, and invert the mask. It automatically conforms batch sizes and image dimensions.
+
+**Inputs:**
+- `layer_image` (IMAGE) — the top image to blend.
+- `background_image` (IMAGE) — the bottom background image.
+- `blend_mode` (STRING) — blending mode (from the list of available modes).
+- `opacity` (INT) — opacity of the top layer (0–100), default `100`.
+- `invert_mask` (BOOLEAN) — invert the mask, default `True`.
+- `layer_mask` (MASK, optional) — mask to control the blending area.
+
+**Outputs:**
+- `image` (IMAGE) — the blended result.
+
+**Category:** `Rennart/Image`
+</details>
+
+<details>
+<summary> 🔍 Rennart Image Comparer </summary>
+
+## 🔍 Rennart Image Comparer
+
+Нода **Rennart Image Comparer** предоставляет интерактивный интерфейс для визуального сравнения двух изображений прямо в окне ComfyUI. Поддерживает три режима сравнения, управляемые через фронтенд: слайдер (разделение экрана ползунком), мигание (удержание кнопки мыши для показа второго изображения) и разница (наложение с режимом смешивания "Difference").
+
+**Входы:**
+- `image_a` (IMAGE, опционально) — первое изображение для сравнения.
+- `image_b` (IMAGE, опционально) — второе изображение для сравнения.
+
+**Выходы:**
+- Нода является выходной (OUTPUT_NODE) и возвращает данные только в пользовательский интерфейс для интерактивного предпросмотра.
+
+**Категория:** `Rennart/Image`
+
+---
+
+The **Rennart Image Comparer** node provides an interactive UI for visually comparing two images directly within ComfyUI. It supports three comparison modes handled by the frontend: Slider (split-screen draggable line), Blink (hold mouse button to peek at image B), and Difference (overlay with difference blending).
+
+**Inputs:**
+- `image_a` (IMAGE, optional) — the first image to compare.
+- `image_b` (IMAGE, optional) — the second image to compare.
+
+**Outputs:**
+- This is an output node (OUTPUT_NODE) that returns data only to the UI for interactive preview.
+
+**Category:** `Rennart/Image`
+</details>
+
+<details>
+<summary> 🎧 Rennart Load Audio </summary>
+
+## 🎧 Rennart Load Audio
+
+Нода **Rennart Load Audio** является улучшенной версией стандартной ноды загрузки аудио. Помимо самого аудиопотока, она возвращает длительность трека в секундах и имя файла без расширения, что упрощает динамическое именование выходных файлов или синхронизацию в сложных workflow. Поддерживает аудио- и видеофайлы.
+
+**Входы:**
+- `audio` (STRING) — выбор аудиофайла из папки input ComfyUI (с поддержкой загрузки через интерфейс).
+
+**Выходы:**
+- `audio` (AUDIO) — загруженный аудиопоток (waveform + sample_rate).
+- `duration` (FLOAT) — длительность аудио в секундах.
+- `filename` (STRING) — имя файла без расширения.
+
+**Категория:** `Rennart/Audio`
+
+---
+
+The **Rennart Load Audio** node is an enhanced version of the standard audio loading node. In addition to the audio stream itself, it returns the track duration in seconds and the filename without extension, simplifying dynamic output naming or synchronization in complex workflows. Supports both audio and video files.
+
+**Inputs:**
+- `audio` (STRING) — audio file selection from the ComfyUI input folder (with UI upload support).
+
+**Outputs:**
+- `audio` (AUDIO) — the loaded audio stream (waveform + sample_rate).
+- `duration` (FLOAT) — audio duration in seconds.
+- `filename` (STRING) — filename without extension.
+
+**Category:** `Rennart/Audio`
+</details>
+
+<details>
+<summary> 🌫️ Rennart Noise Generator </summary>
+
+## 🌫️ Rennart Noise Generator
+
+Нода **Rennart Noise Generator** генерирует процедурный шум высокого качества. Поддерживает три типа: одиночный шум Перлина (`single`), фрактальный броуновский шум (`fbm`) и искаженный шум (`warped`). Включает тонкую настройку октав, масштаба, тайлинга (lattice или torus), а также постобработку: нормализацию, контраст, яркость и инверсию.
+
+**Входы:**
+- `width`, `height` (INT) — размеры изображения.
+- `noise_type` (STRING) — тип шума: `single`, `fbm` или `warped`.
+- `scale` (FLOAT) — масштаб детали в пикселях.
+- `octaves` (INT) — количество октав (для fbm/warped).
+- `persistence`, `lacunarity` (FLOAT) — параметры детализации шума.
+- `warp_strength` (FLOAT) — сила искажения координат (только для `warped`).
+- `tileable` (BOOLEAN) — сделать шум бесшовным.
+- `tile_method` (STRING) — метод тайлинга: `lattice` (быстрее) или `torus` (4D-сэмплирование).
+- `output_mode` (STRING) — `grayscale` или `rgb`.
+- `normalize`, `invert` (BOOLEAN) — нормализация диапазона 0..1 и инверсия.
+- `contrast`, `brightness` (FLOAT) — постобработка.
+- `seed` (INT) — seed для воспроизводимости.
+- `device` (STRING) — устройство вычислений: `auto`, `cpu` или `cuda`.
+
+**Выходы:**
+- `image` (IMAGE) — сгенерированное изображение шума.
+- `image_width`, `image_height` (INT) — фактические размеры выхода.
+
+**Категория:** `Rennart/Image`
+
+---
+
+The **Rennart Noise Generator** node generates high-quality procedural noise. It supports three types: single Perlin noise (`single`), fractal Brownian motion (`fbm`), and warped noise (`warped`). It includes fine-tuning for octaves, scale, tiling (lattice or torus), and post-processing: normalization, contrast, brightness, and inversion.
+
+**Inputs:**
+- `width`, `height` (INT) — image dimensions.
+- `noise_type` (STRING) — noise type: `single`, `fbm`, or `warped`.
+- `scale` (FLOAT) — detail scale in pixels.
+- `octaves` (INT) — number of octaves (for fbm/warped).
+- `persistence`, `lacunarity` (FLOAT) — noise detail parameters.
+- `warp_strength` (FLOAT) — coordinate warp strength (`warped` only).
+- `tileable` (BOOLEAN) — make the noise seamless.
+- `tile_method` (STRING) — tiling method: `lattice` (faster) or `torus` (4D sampling).
+- `output_mode` (STRING) — `grayscale` or `rgb`.
+- `normalize`, `invert` (BOOLEAN) — normalize to 0..1 range and invert.
+- `contrast`, `brightness` (FLOAT) — post-processing adjustments.
+- `seed` (INT) — seed for reproducibility.
+- `device` (STRING) — compute device: `auto`, `cpu`, or `cuda`.
+
+**Outputs:**
+- `image` (IMAGE) — the generated noise image.
+- `image_width`, `image_height` (INT) — actual output dimensions.
+
+**Category:** `Rennart/Image`
+</details>
+
+<details>
+<summary> 🗺️ Rennart Normal Map Fix </summary>
+
+## 🗺️ Rennart Normal Map Fix
+
+Нода **Rennart Normal Map Fix** предназначена для коррекции распространенных артефактов и проблем совместимости в картах нормалей. Позволяет быстро инвертировать отдельные цветовые каналы (X, Y, Z), что критически важно при конвертации карт нормалей между стандартами OpenGL и DirectX, а также при исправлении карт, сгенерированных сторонними нейросетями.
+
+**Входы:**
+- `normal_map` (IMAGE) — исходная карта нормалей.
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — флаги для инверсии соответствующих цветовых каналов.
+
+**Выходы:**
+- `image` (IMAGE) — исправленная карта нормалей.
+
+**Категория:** `Rennart/Textures`
+
+---
+
+The **Rennart Normal Map Fix** node is designed to correct common artifacts and compatibility issues in normal maps. It allows quick inversion of individual color channels (X, Y, Z), which is crucial when converting normal maps between OpenGL and DirectX standards, or when fixing maps generated by third-party AI models.
+
+**Inputs:**
+- `normal_map` (IMAGE) — the source normal map.
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — flags to invert the respective color channels.
+
+**Outputs:**
+- `image` (IMAGE) — the corrected normal map.
+
+**Category:** `Rennart/Textures`
+</details>
+
+<details>
+<summary> 🏔️ Rennart Normals to Height </summary>
+
+## 🏔️ Rennart Normals to Height
+
+Нода **Rennart Normals to Height** выполняет честное математическое интегрирование карты нормалей в карту высот (height map) с использованием метода Пуассона (DCT, граничные условия Неймана) или периодического FFT для бесшовных текстур. Режим `relief` создает ровный фон с локальным рельефом (без глобального наклона), а `soft` нормализация гарантирует отсутствие плоских "выжженных" участков, что идеально для карт смещения (displacement).
+
+**Входы:**
+- `normal_map` (IMAGE) — исходная карта нормалей.
+- `relief` (BOOLEAN) — включить режим локального рельефа на ровном фоне.
+- `tileable` (BOOLEAN) — сделать выходную карту высот бесшовной.
+- `detail` (INT) — радиус фильтрации деталей в режиме relief (в пикселях).
+- `smooth` (FLOAT) — сглаживание нормалей перед интегрированием (подавление шума).
+- `normalize_mode` (STRING) — метод нормализации: `soft` (рекомендуется), `percentile` или `minmax`.
+- `invert` (BOOLEAN) — инвертировать высоту (светлое = углубление).
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — коррекция каналов исходной карты.
+- `work_size` (INT) — внутреннее рабочее разрешение (0 = исходный размер).
+
+**Выходы:**
+- `height` (IMAGE) — сгенерированная карта высот (grayscale).
+
+**Категория:** `Rennart/Textures`
+
+---
+
+The **Rennart Normals to Height** node performs accurate mathematical integration of a normal map into a height map using Poisson integration (DCT, Neumann BC) or periodic FFT for seamless textures. The `relief` mode creates a flat background with local relief (no global tilt), and `soft` normalization ensures no flat "clipped" areas, making it ideal for displacement maps.
+
+**Inputs:**
+- `normal_map` (IMAGE) — the source normal map.
+- `relief` (BOOLEAN) — enable local relief mode on a flat background.
+- `tileable` (BOOLEAN) — make the output height map seamless.
+- `detail` (INT) — detail filter radius in relief mode (in pixels).
+- `smooth` (FLOAT) — pre-blur of normals before integration (noise suppression).
+- `normalize_mode` (STRING) — normalization method: `soft` (recommended), `percentile`, or `minmax`.
+- `invert` (BOOLEAN) — invert height (bright = recessed).
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — source map channel correction.
+- `work_size` (INT) — internal working resolution (0 = native size).
+
+**Outputs:**
+- `height` (IMAGE) — the generated height map (grayscale).
+
+**Category:** `Rennart/Textures`
+</details>
+
+<details>
+<summary> 🧱 Rennart Normals to Relief </summary>
+
+## 🧱 Rennart Normals to Relief
+
+Нода **Rennart Normals to Relief** генерирует визуальный скульптурный барельеф из карты нормалей, имитируя освещение Ламберта на нейтральном сером фоне. В отличие от честной карты высот, эта нода предназначена для быстрого визуального превью рельефа. Поддерживает 9 пресетов направления света, настройку мягкости, амбиентного света, контраста и опциональную маску области с растушевкой.
+
+**Входы:**
+- `normal_map` (IMAGE) — исходная карта нормалей.
+- `light_direction` (STRING) — пресет направления света (9 вариантов).
+- `softness` (INT) — размытие нормалей перед освещением (0 = выкл., вся детализация).
+- `ambient` (FLOAT) — подъём теней к свету (0.0–1.0), чтобы впадины не были черными.
+- `contrast` (FLOAT) — крутизна рельефа вокруг среднего серого.
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — коррекция каналов исходной карты.
+- `mask` (MASK, опционально) — ограничить рельеф только заданной областью.
+- `mask_feather` (INT) — растушевка края маски в пикселях.
+
+**Выходы:**
+- `relief` (IMAGE) — изображение с визуальным барельефом.
+
+**Категория:** `Rennart/Textures`
+
+---
+
+The **Rennart Normals to Relief** node generates a visual sculptural bas-relief from a normal map, simulating Lambertian lighting on a neutral gray background. Unlike a true height map, this node is designed for quick visual preview of the relief. It supports 9 light direction presets, softness, ambient light, contrast, and an optional area mask with feathering.
+
+**Inputs:**
+- `normal_map` (IMAGE) — the source normal map.
+- `light_direction` (STRING) — light direction preset (9 options).
+- `softness` (INT) — pre-blur of normals before lighting (0 = off, full detail).
+- `ambient` (FLOAT) — shadow lift (0.0–1.0) to prevent pure black recesses.
+- `contrast` (FLOAT) — relief steepness around mid-gray.
+- `flip_red`, `flip_green`, `flip_blue` (BOOLEAN) — source map channel correction.
+- `mask` (MASK, optional) — restrict relief to a specific area only.
+- `mask_feather` (INT) — mask edge feathering in pixels.
+
+**Outputs:**
+- `relief` (IMAGE) — the visual bas-relief image.
+
+**Category:** `Rennart/Textures`
+</details>
+
+<details>
+<summary> 🎵 Rennart Save Audio </summary>
+
+## 🎵 Rennart Save Audio
+
+Нода **Rennart Save Audio** сохраняет входной аудиопоток в выходную папку ComfyUI. Поддерживает запись стандартных текстовых метаданных (например, комментариев) прямо в файл. Пустые поля метаданных игнорируются, а любое текстовое поле можно превратить в отдельный входной сокет (через контекстное меню), что удобно для динамической генерации тегов или описаний.
+
+**Входы:**
+- `audio` (AUDIO) — входной аудиопоток.
+- `filename_prefix` (STRING) — префикс имени файла и путь.
+- `subfolder` (STRING, опционально) — подпапка внутри директории output/temp.
+- `save_output` (BOOLEAN) — сохранять в output (True) или temp (False).
+- `metadata_text` (STRING, опционально) — текст для записи в метаданные файла.
+
+**Выходы:**
+- `saved_path` (STRING) — полный путь к сохраненному файлу.
+
+**Категория:** `Rennart/Audio`
+
+---
+
+The **Rennart Save Audio** node saves the input audio stream to the ComfyUI output directory. It supports writing standard text metadata (e.g., comments) directly into the file. Empty metadata fields are ignored, and any text field can be converted into a separate input socket (via right-click), which is useful for dynamic tagging or descriptions.
+
+**Inputs:**
+- `audio` (AUDIO) — the input audio stream.
+- `filename_prefix` (STRING) — filename prefix and path.
+- `subfolder` (STRING, optional) — subfolder inside the output/temp directory.
+- `save_output` (BOOLEAN) — save to output (True) or temp (False).
+- `metadata_text` (STRING, optional) — text to write into the file metadata.
+
+**Outputs:**
+- `saved_path` (STRING) — full path to the saved file.
+
+**Category:** `Rennart/Audio`
+</details>
+
+<details>
+<summary> 💾 Rennart Save Image 16bit </summary>
+
+## 💾 Rennart Save Image 16bit
+
+Нода **Rennart Save Image 16bit** предназначена для сохранения изображений в 16-битных форматах (PNG или TIFF) без потери градиентных градаций. Это критически важно для сохранения карт высот (height), смещения (displacement) и нормалей, где 8-битное сжатие создает заметные ступенчатые артефакты (бандинг). Поддерживает выбор уровня сжатия для TIFF и сохраняет workflow в метаданных PNG.
+
+**Входы:**
+- `images` (IMAGE) — входное изображение (или батч).
+- `filename_prefix` (STRING) — префикс имени файла.
+- `format` (STRING) — формат файла: `png` или `tiff`.
+- `tiff_compression` (STRING) — метод сжатия для TIFF (например, `none`, `deflate`).
+- `bit_depth` (INT) — глубина цвета (зафиксирована на 16 для данной ноды).
+
+**Выходы:**
+- `images` (IMAGE) — исходное изображение (для проброса дальше по графу).
+- `saved_paths` (STRING) — список путей к сохраненным файлам.
+- `saved_dir` (STRING) — директория, в которую были сохранены файлы.
+
+**Категория:** `Rennart/Image`
+
+---
+
+The **Rennart Save Image 16bit** node is designed for saving images in 16-bit formats (PNG or TIFF) without losing gradient gradations. This is critical for saving height, displacement, and normal maps, where 8-bit compression creates visible banding artifacts. It supports TIFF compression selection and embeds the workflow into PNG metadata.
+
+**Inputs:**
+- `images` (IMAGE) — input image (or batch).
+- `filename_prefix` (STRING) — filename prefix.
+- `format` (STRING) — file format: `png` or `tiff`.
+- `tiff_compression` (STRING) — compression method for TIFF (e.g., `none`, `deflate`).
+- `bit_depth` (INT) — color depth (fixed at 16 for this node).
+
+**Outputs:**
+- `images` (IMAGE) — the original image (for passthrough).
+- `saved_paths` (STRING) — list of paths to the saved files.
+- `saved_dir` (STRING) — the directory where the files were saved.
+
+**Category:** `Rennart/Image`
+</details>
+
+<details>
+<summary> 📺 Rennart Save Video </summary>
+
+## 📺 Rennart Save Video
+
+Нода **Rennart Save Video** — это продвинутый инструмент для сохранения видео, расширяющий стандартный функционал. Поддерживает масштабирование разрешения с сохранением пропорций, гибкий выбор контейнера и кодека (включая `mov` и `prores`), микширование внешней аудиодорожки с оригинальной, а также автоматическое сохранение первого кадра в виде PNG с внедренным workflow (для восстановления графа через drag-and-drop).
+
+**Входы:**
+- `images` или `video` (IMAGE/VIDEO) — исходные кадры или видеообъект.
+- `audio` (AUDIO, опционально) — внешняя аудиодорожка для микширования.
+- `save_output` (BOOLEAN) — сохранять в output (True) или temp (False).
+- `embed_workflow` (BOOLEAN) — внедрять метаданные workflow в видео и PNG.
+- `save_image` (BOOLEAN) — сохранить первый кадр как PNG с тем же именем.
+- `filename_prefix`, `subfolder` (STRING) — имя файла и подпапка.
+- `fps_for_images` (FLOAT) — частота кадров (если вход — IMAGE).
+- `format` (STRING) — контейнер: `auto`, `mp4`, `mkv`, `webm`, `mov`.
+- `codec` (STRING) — кодек: `auto`, `h264`, `av1`, `prores` (автоматически корректирует несовместимые пары).
+- `bit_depth`, `color_space` (STRING) — битность и цветовое пространство (sRGB, HDR, HDR PQ).
+- `resolution` (STRING) — целевое разрешение (от 360p до 4K, с сохранением пропорций) или `original`.
+- `audio_mix` (FLOAT) — баланс громкости между внешним и оригинальным аудио (0–100%).
+
+**Выходы:**
+- `video` (VIDEO) — выходной видеообъект.
+- `saved_dir` (STRING) — абсолютный путь к папке сохранения.
+
+**Категория:** `Rennart/Video`
+
+---
+
+The **Rennart Save Video** node is an advanced video saving tool that extends standard functionality. It supports resolution scaling with aspect ratio preservation, flexible container and codec selection (including `mov` and `prores`), mixing of external and original audio tracks, and automatically saves the first frame as a PNG with embedded workflow (for drag-and-drop graph restoration).
+
+**Inputs:**
+- `images` or `video` (IMAGE/VIDEO) — source frames or video object.
+- `audio` (AUDIO, optional) — external audio track for mixing.
+- `save_output` (BOOLEAN) — save to output (True) or temp (False).
+- `embed_workflow` (BOOLEAN) — embed workflow metadata into video and PNG.
+- `save_image` (BOOLEAN) — save the first frame as a PNG with the same name.
+- `filename_prefix`, `subfolder` (STRING) — filename prefix and subfolder.
+- `fps_for_images` (FLOAT) — frame rate (if input is IMAGE).
+- `format` (STRING) — container: `auto`, `mp4`, `mkv`, `webm`, `mov`.
+- `codec` (STRING) — codec: `auto`, `h264`, `av1`, `prores` (auto-corrects incompatible pairs).
+- `bit_depth`, `color_space` (STRING) — bit depth and color space (sRGB, HDR, HDR PQ).
+- `resolution` (STRING) — target resolution (360p to 4K, aspect-ratio preserved) or `original`.
+- `audio_mix` (FLOAT) — volume balance between external and original audio (0–100%).
+
+**Outputs:**
+- `video` (VIDEO) — the output video object.
+- `saved_dir` (STRING) — absolute path to the save directory.
+
+**Category:** `Rennart/Video`
+</details>
+
+<details>
+<summary> 🎞️ Video Crossfade (Rennart) </summary>
+
+## 🎞️ Video Crossfade (Rennart)
+
+Нода **Video Crossfade (Rennart)** создает плавный переход (кроссфейд) между двумя видеопоследовательностями. Позволяет точно настроить количество кадров перехода, выбрать кривую интерполяции прозрачности (линейная, ease-in, ease-out, sine и др.) и задать сдвиг (offset), чтобы пропустить первые N кадров второго видео перед началом перехода. Автоматически приводит разрешения видео к общему размеру.
+
+**Входы:**
+- `video_a` (IMAGE) — первое видео (батч кадров).
+- `video_b` (IMAGE) — второе видео (батч кадров).
+- `transition_frames` (INT) — количество кадров в зоне перехода.
+- `mode` (STRING) — кривая интерполяции: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `sine`.
+- `offset` (INT) — сдвиг начала перехода в кадрах (пропуск кадров из `video_b`).
+
+**Выходы:**
+- `images` (IMAGE) — итоговый батч кадров с плавным переходом.
+- `count` (INT) — общее количество кадров в выходном видео.
+
+**Категория:** `Rennart/Video`
+
+---
+
+The **Video Crossfade (Rennart)** node creates a smooth transition (crossfade) between two video sequences. It allows precise control over the number of transition frames, selection of the opacity interpolation curve (linear, ease-in, ease-out, sine, etc.), and an offset to skip the first N frames of the second video before the transition begins. It automatically conforms video resolutions to a common size.
+
+**Inputs:**
+- `video_a` (IMAGE) — the first video (batch of frames).
+- `video_b` (IMAGE) — the second video (batch of frames).
+- `transition_frames` (INT) — number of frames in the transition zone.
+- `mode` (STRING) — interpolation curve: `linear`, `ease_in`, `ease_out`, `ease_in_out`, `sine`.
+- `offset` (INT) — offset of the transition start in frames (skips frames from `video_b`).
+
+**Outputs:**
+- `images` (IMAGE) — the final batch of frames with the smooth transition.
+- `count` (INT) — total number of frames in the output video.
+
+**Category:** `Rennart/Video`
+</details>
+
+<details>
 <summary> 🧵 Rennart Face Stitch </summary>
 
 ## 🧵 Rennart Face Stitch
